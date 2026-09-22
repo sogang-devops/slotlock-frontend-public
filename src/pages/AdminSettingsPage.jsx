@@ -3,14 +3,11 @@ import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
 const SLOT_MINUTE_OPTIONS = [30, 60];
-const DAILY_LIMIT_HOUR_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
-
 function slotLabel(minutes) {
   return minutes % 60 === 0 ? `${minutes / 60}시간` : `${minutes}분`;
 }
 
-// Keep the loaded value selectable even if it isn't one of the presets
-// (e.g. it was set some other way before), instead of silently losing it.
+// 저장된 값이 선택지에 없더라도 변경 과정에서 유실되지 않게 한다.
 function withCurrentValue(options, current) {
   const n = Number(current);
   return options.includes(n) ? options : [...options, n].sort((a, b) => a - b);
@@ -40,7 +37,10 @@ export default function AdminSettingsPage() {
     try {
       const saved = await api.updateSettings(
         {
-          daily_limit_hours: Number(form.daily_limit_hours),
+          daily_reservation_limit_minutes:
+            form.daily_reservation_limit_minutes === null
+              ? null
+              : Number(form.daily_reservation_limit_minutes),
           slot_minutes: Number(form.slot_minutes),
           checkin_grace_minutes: Number(form.checkin_grace_minutes),
         },
@@ -55,12 +55,7 @@ export default function AdminSettingsPage() {
     }
   }
 
-  const maxSlots =
-    form && form.slot_minutes > 0 ? Math.floor((form.daily_limit_hours * 60) / form.slot_minutes) : null;
   const slotOptions = form ? withCurrentValue(SLOT_MINUTE_OPTIONS, form.slot_minutes) : SLOT_MINUTE_OPTIONS;
-  const limitOptions = form
-    ? withCurrentValue(DAILY_LIMIT_HOUR_OPTIONS, form.daily_limit_hours)
-    : DAILY_LIMIT_HOUR_OPTIONS;
 
   return (
     <div>
@@ -68,7 +63,7 @@ export default function AdminSettingsPage() {
         <span className="eyebrow">관리자</span>
         <h1>예약 규칙 설정</h1>
         <p className="muted" style={{ margin: 0 }}>
-          하루 예약 한도, 슬롯 단위, 체크인 유예 시간을 조정합니다. 저장하면 새로 만드는 예약부터 바로
+          일일 예약 한도, 슬롯 단위, 체크인 유예 시간을 조정합니다. 저장하면 새로 만드는 예약부터 바로
           적용됩니다.
         </p>
       </div>
@@ -80,17 +75,21 @@ export default function AdminSettingsPage() {
       {form && (
         <form onSubmit={onSubmit} className="card" style={{ display: "grid", gap: "1.1rem", maxWidth: 480 }}>
           <label>
-            하루 예약 한도
-            <select
-              value={form.daily_limit_hours}
-              onChange={(e) => setForm({ ...form, daily_limit_hours: e.target.value })}
-            >
-              {limitOptions.map((h) => (
-                <option key={h} value={h}>
-                  {h}시간
-                </option>
-              ))}
-            </select>
+            일일 예약 한도 (분)
+            <input
+              type="number"
+              min="30"
+              max="1440"
+              step="30"
+              value={form.daily_reservation_limit_minutes ?? ""}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  daily_reservation_limit_minutes: e.target.value === "" ? null : e.target.value,
+                })
+              }
+              placeholder="비워 두면 제한 없음"
+            />
           </label>
           <label>
             슬롯 단위
@@ -118,11 +117,9 @@ export default function AdminSettingsPage() {
             />
           </label>
 
-          {maxSlots !== null && (
-            <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-              한 번에 최대 {maxSlots}슬롯({form.daily_limit_hours}시간)까지 연속 예약할 수 있습니다.
-            </p>
-          )}
+          <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
+            비워 두면 일일 예약 시간에 제한을 두지 않습니다.
+          </p>
 
           <button type="submit" disabled={saving}>
             {saving ? "저장 중…" : "저장"}

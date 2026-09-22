@@ -3,9 +3,6 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
-// Fallback used only until the real daily limit loads from the server.
-const DEFAULT_DAILY_LIMIT_HOURS = 2;
-
 function todayKST() {
   const fmt = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
@@ -57,17 +54,9 @@ export default function SpaceDetailPage() {
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [dailyLimitHours, setDailyLimitHours] = useState(DEFAULT_DAILY_LIMIT_HOURS);
   const [partySize, setPartySize] = useState(1);
   const [blockReason, setBlockReason] = useState("");
   const [blocking, setBlocking] = useState(false);
-
-  useEffect(() => {
-    api
-      .settings(token)
-      .then((s) => setDailyLimitHours(s.daily_limit_hours))
-      .catch(() => {});
-  }, [token]);
 
   function load() {
     setError("");
@@ -103,8 +92,7 @@ export default function SpaceDetailPage() {
 
   useEffect(load, [id, date, token]);
 
-  // `selected` is always a chronologically contiguous run of start_at values
-  // (see toggle()), so the first/last entries are the range's edges.
+  // 선택한 슬롯은 시간순으로 연속되어 있으므로 첫·마지막 항목이 예약 범위의 경계다.
   const selectedRange = useMemo(() => {
     if (!selected.length) return null;
     const first = slots.find((s) => s.start_at === selected[0]);
@@ -116,16 +104,12 @@ export default function SpaceDetailPage() {
   const morningSlots = useMemo(() => slots.filter((s) => !isAfternoon(s.start_at)), [slots]);
   const afternoonSlots = useMemo(() => slots.filter((s) => isAfternoon(s.start_at)), [slots]);
 
-  // Slot length in minutes, read from the actual data rather than assumed,
-  // so this stays correct if an admin changes the slot size.
+  // 슬롯 길이는 서버가 반환한 값으로 계산한다.
   const slotMinutes = slots.length
     ? (new Date(slots[0].end_at) - new Date(slots[0].start_at)) / 60000
     : 30;
-  const maxSlotsPerBooking = Math.max(1, Math.floor((dailyLimitHours * 60) / slotMinutes));
 
-  // Click one slot to start a selection, then click a later (or earlier) slot
-  // to fill in everything between the two as one range — no need to click
-  // every slot in between one at a time.
+  // 시작·끝 슬롯을 클릭하면 그 사이의 연속된 슬롯을 한 번에 선택한다.
   function toggle(slot) {
     setMsg("");
 
@@ -157,14 +141,6 @@ export default function SpaceDetailPage() {
 
     if (range.some((s) => !s.available)) {
       setError("선택한 구간에 예약할 수 없는 슬롯이 포함되어 있습니다.");
-      return;
-    }
-    // Admins can select a longer range to block off (e.g. a whole class), so the
-    // per-user daily-hour cap only applies to a regular booking selection.
-    if (!isAdmin && range.length > maxSlotsPerBooking) {
-      setError(
-        `하루 최대 ${dailyLimitHours}시간(${slotMinutes}분 × ${maxSlotsPerBooking}슬롯)까지 예약할 수 있습니다.`
-      );
       return;
     }
     setError("");
@@ -264,16 +240,18 @@ export default function SpaceDetailPage() {
           날짜 (KST)
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
-        <label style={{ minWidth: 110 }}>
-          이용 인원
-          <input
-            type="number"
-            min="1"
-            max={space?.capacity || 1}
-            value={partySize}
-            onChange={(e) => setPartySize(Number(e.target.value) || 1)}
-          />
-        </label>
+        {space?.space_type !== "SEAT" && (
+          <label style={{ minWidth: 110 }}>
+            이용 인원
+            <input
+              type="number"
+              min="1"
+              max={space?.capacity || 1}
+              value={partySize}
+              onChange={(e) => setPartySize(Number(e.target.value) || 1)}
+            />
+          </label>
+        )}
         <button type="button" className="ghost" onClick={load}>
           새로고침
         </button>
@@ -290,7 +268,7 @@ export default function SpaceDetailPage() {
       </p>
       {space && (
         <p className="muted" style={{ fontSize: "0.85rem", margin: "0 0 1rem" }}>
-          이 공간 정원은 {space.capacity}명입니다.
+          {space.space_type === "SEAT" ? "선택한 좌석은 1명만 예약할 수 있습니다." : `이 공간 정원은 ${space.capacity}명입니다.`}
         </p>
       )}
 
