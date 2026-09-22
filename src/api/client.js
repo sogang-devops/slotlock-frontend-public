@@ -1,8 +1,9 @@
 const API_BASE = import.meta.env.VITE_API_BASE || "";
 
-async function request(path, { method = "GET", body, token, form } = {}) {
+async function request(path, { method = "GET", body, token, form, csrfToken } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
   let payload;
   if (form) {
     headers["Content-Type"] = "application/x-www-form-urlencoded";
@@ -11,7 +12,7 @@ async function request(path, { method = "GET", body, token, form } = {}) {
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  const res = await fetch(`${API_BASE}${path}`, { method, headers, body: payload });
+  const res = await fetch(`${API_BASE}${path}`, { method, headers, body: payload, credentials: "include" });
   const text = await res.text();
   let data = null;
   try {
@@ -32,8 +33,10 @@ async function request(path, { method = "GET", body, token, form } = {}) {
 
 export const api = {
   register: (body) => request("/api/auth/register", { method: "POST", body }),
-  login: (email, password) =>
-    request("/api/auth/login", { method: "POST", form: { username: email, password } }),
+  login: (loginId, password) =>
+    request("/api/auth/login", { method: "POST", body: { login_id: loginId, password } }),
+  refresh: (csrfToken) => request("/api/auth/refresh", { method: "POST", csrfToken }),
+  logout: (csrfToken) => request("/api/auth/logout", { method: "POST", csrfToken }),
   me: (token) => request("/api/auth/me", { token }),
   spaces: (token) => request("/api/spaces", { token }),
   space: (id, token) => request(`/api/spaces/${id}`, { token }),

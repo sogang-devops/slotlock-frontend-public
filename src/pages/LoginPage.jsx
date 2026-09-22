@@ -5,8 +5,8 @@ import { useAuth } from "../context/AuthContext";
 export default function LoginPage() {
   const { login, token } = useAuth();
   const nav = useNavigate();
-  const [email, setEmail] = useState("student@example.org");
-  const [password, setPassword] = useState("student123");
+  const [loginId, setLoginId] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -17,7 +17,7 @@ export default function LoginPage() {
     setBusy(true);
     setError("");
     try {
-      await login(email, password);
+      await login(loginId, password);
       nav("/");
     } catch (err) {
       setError(err.message);
@@ -34,15 +34,17 @@ export default function LoginPage() {
         <p className="muted" style={{ marginTop: 0 }}>
           스터디룸을 예약하려면 계정으로 로그인해 주세요.
         </p>
-        <div className="demo-box">
-          데모 학생 계정: <code>student@example.org</code> / <code>student123</code>
-          <br />
-          데모 관리자 계정: <code>admin</code> / <code>admin</code>
-        </div>
         <form onSubmit={onSubmit} style={{ display: "grid", gap: "0.9rem" }}>
           <label>
             아이디
-            <input value={email} onChange={(e) => setEmail(e.target.value)} type="text" required autoComplete="username" />
+            <input
+              value={loginId}
+              onChange={(e) => setLoginId(e.target.value)}
+              type="text"
+              placeholder="아이디를 입력하세요"
+              required
+              autoComplete="username"
+            />
           </label>
           <label>
             비밀번호
