@@ -20,7 +20,7 @@ function Shell({ children }) {
             </div>
             <div className="brand-text">
               <strong>SlotLock</strong>
-              <span>서강대학교 · 스터디룸 예약</span>
+              <span>서강대학교 · 공간 예약</span>
             </div>
           </Link>
           <span className="muted app-header-team" style={{ fontSize: "0.8rem" }}>
@@ -47,7 +47,7 @@ function Shell({ children }) {
       <main className="container">{children}</main>
       <footer className="app-footer">
         <div className="container">
-          <strong>SlotLock</strong> · 서강대학교 스터디룸 예약 · A+ 원정대 · CSE4022
+          <strong>SlotLock</strong> · 서강대학교 공간 예약 · A+ 원정대 · CSE4022
         </div>
       </footer>
     </div>

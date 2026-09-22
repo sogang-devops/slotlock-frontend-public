@@ -312,6 +312,71 @@ h1 {
   gap: 0.45rem;
   margin-top: 0.85rem;
 }
+.space-picker-section {
+  margin: 1.5rem 0;
+}
+.space-picker-section h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.7rem;
+}
+.picker-description {
+  margin: -0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+}
+.space-type-list,
+.location-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.space-type-button,
+.location-button,
+.seat-number-button {
+  background: var(--white);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+.space-type-button:hover:not(:disabled),
+.location-button:hover:not(:disabled),
+.seat-number-button:hover {
+  background: var(--sogang-red-soft);
+  border-color: var(--sogang-red);
+  color: var(--sogang-red);
+  text-decoration: none;
+}
+.space-type-button.is-selected,
+.location-button.is-selected {
+  background: var(--sogang-red);
+  border-color: var(--sogang-red);
+  color: var(--white);
+}
+.location-button {
+  min-width: 190px;
+  text-align: left;
+}
+.location-button strong,
+.location-button span {
+  display: block;
+}
+.location-button span {
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 0.78;
+}
+.seat-number-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: 0.45rem;
+}
+.seat-number-button {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  padding: 0.45rem;
+  font-weight: 700;
+}
 .chip {
   display: inline-flex;
   align-items: center;
