@@ -151,9 +151,11 @@ export default function SpacesPage() {
                     style={{ color: "inherit" }}
                   >
                     <h3 style={{ margin: "0 0 0.4rem", fontSize: "1.2rem" }}>{space.space_label}</h3>
-                    <p className="muted" style={{ margin: 0, minHeight: "2.6em", fontSize: "0.92rem" }}>
-                      {space.description || "설명 없음"}
-                    </p>
+                    {space.description && (
+                      <p className="muted" style={{ margin: 0, minHeight: "2.6em", fontSize: "0.92rem" }}>
+                        {space.description}
+                      </p>
+                    )}
                     <div className="meta">
                       <span className="chip gold">👥 {space.capacity}명</span>
                       <span className="chip">
