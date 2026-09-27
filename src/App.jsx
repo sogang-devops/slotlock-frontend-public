@@ -7,6 +7,7 @@ import SpaceDetailPage from "./pages/SpaceDetailPage";
 import MyReservationsPage from "./pages/MyReservationsPage";
 import AdminSettingsPage from "./pages/AdminSettingsPage";
 import AdminReservationsPage from "./pages/AdminReservationsPage";
+import reservationLogo from "./assets/reservation-logo.png";
 
 function Shell({ children }) {
   const { user, logout } = useAuth();
@@ -15,17 +16,12 @@ function Shell({ children }) {
       <header className="app-header">
         <div className="container app-header-inner">
           <Link to="/" className="brand">
-            <div className="brand-mark" aria-hidden>
-              서
-            </div>
+            <img className="brand-mark" src={reservationLogo} alt="공간 예약 시스템 로고" />
             <div className="brand-text">
               <strong>SlotLock</strong>
-              <span>서강대학교 · 공간 예약</span>
+              <span>서강대학교 공간 예약 시스템</span>
             </div>
           </Link>
-          <span className="muted app-header-team" style={{ fontSize: "0.8rem" }}>
-            A+ 원정대 · CSE4022
-          </span>
           <nav className="app-nav">
             {user && (
               <>
@@ -47,7 +43,7 @@ function Shell({ children }) {
       <main className="container">{children}</main>
       <footer className="app-footer">
         <div className="container">
-          <strong>SlotLock</strong> · 서강대학교 공간 예약 · A+ 원정대 · CSE4022
+          <strong>SlotLock</strong> · 서강대학교 공간 예약 시스템
         </div>
       </footer>
     </div>

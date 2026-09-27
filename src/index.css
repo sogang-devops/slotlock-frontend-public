@@ -199,19 +199,11 @@ h1 {
   min-height: 64px;
   flex-wrap: wrap;
 }
-.app-header-team {
-  display: none;
-}
 .app-header-username {
   display: none;
 }
 @media (min-width: 560px) {
   .app-header-username {
-    display: inline;
-  }
-}
-@media (min-width: 720px) {
-  .app-header-team {
     display: inline;
   }
 }
@@ -228,14 +220,7 @@ h1 {
 .brand-mark {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(145deg, var(--sogang-red), #6e1826);
-  color: white;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 1.05rem;
-  box-shadow: 0 2px 8px rgba(155, 35, 53, 0.35);
+  object-fit: contain;
 }
 .brand-text {
   display: flex;
@@ -288,18 +273,6 @@ h1 {
   padding: 1.35rem 1.5rem;
   margin-bottom: 1.35rem;
 }
-.hero .eyebrow {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--sogang-red);
-  background: var(--sogang-red-soft);
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  margin-bottom: 0.5rem;
-}
-
 /* Space cards */
 .space-grid {
   display: grid;

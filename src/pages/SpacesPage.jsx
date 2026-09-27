@@ -77,11 +77,7 @@ export default function SpacesPage() {
   return (
     <div>
       <div className="hero">
-        <span className="eyebrow">서강대학교 · A+ 원정대</span>
         <h1>공간 예약</h1>
-        <p className="muted" style={{ margin: 0, maxWidth: 620 }}>
-          공간 유형과 위치를 선택한 뒤 30분 단위로 예약하세요. 같은 시간대 중복 예약은 DB에서 차단됩니다.
-        </p>
       </div>
 
       {error && <p className="err">{error}</p>}
