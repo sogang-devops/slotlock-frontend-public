@@ -63,8 +63,7 @@ export default function AdminSettingsPage() {
         <span className="eyebrow">관리자</span>
         <h1>예약 규칙 설정</h1>
         <p className="muted" style={{ margin: 0 }}>
-          일일 예약 한도, 슬롯 단위, 체크인 유예 시간을 조정합니다. 저장하면 새로 만드는 예약부터 바로
-          적용됩니다.
+          일일 예약 한도, 슬롯 단위, 입장 유예 시간을 조정합니다.
         </p>
       </div>
 
@@ -105,7 +104,7 @@ export default function AdminSettingsPage() {
             </select>
           </label>
           <label>
-            체크인 유예 시간 (분)
+            입장 유예 시간 (분)
             <input
               type="number"
               min="0"

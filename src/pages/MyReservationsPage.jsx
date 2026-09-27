@@ -5,9 +5,9 @@ import { useAuth } from "../context/AuthContext";
 
 const STATUS_LABELS = {
   confirmed: "확정",
-  checked_in: "체크인",
+  checked_in: "입장",
   cancelled: "취소",
-  no_show: "노쇼",
+  no_show: "미입장 취소",
   completed: "완료",
 };
 
@@ -47,10 +47,10 @@ export default function MyReservationsPage() {
     setError("");
     try {
       await api.checkIn(id, token);
-      setMsg(`예약 #${id} 체크인 완료`);
+      setMsg(`예약 #${id} 입장 처리 완료`);
       load();
     } catch (e) {
-      setError(e.message);
+      setError(e.message === "Too early to check in" ? "아직 입장이 불가능합니다." : e.message);
     }
   }
 
@@ -68,10 +68,9 @@ export default function MyReservationsPage() {
   return (
     <div>
       <div className="hero">
-        <span className="eyebrow">내 예약</span>
         <h1>내 예약</h1>
         <p className="muted" style={{ margin: 0 }}>
-          예약을 확인하고 체크인하거나 취소할 수 있습니다.{" "}
+          예약을 확인하고 입장 처리하거나 취소할 수 있습니다.{" "}
           <Link to="/">공간 목록으로</Link>
         </p>
       </div>
@@ -87,13 +86,17 @@ export default function MyReservationsPage() {
           >
             <div style={{ flex: 1, minWidth: 200 }}>
               <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
-                <strong>#{r.id}</strong>
-                <span>{r.space_name || `공간 ${r.space_id}`}</span>
+                <strong>{r.space_name || `공간 ${r.space_id}`}</strong>
                 <span className={`status-pill ${r.status}`}>{STATUS_LABELS[r.status] || r.status}</span>
               </div>
               <div className="muted" style={{ marginTop: "0.35rem", fontSize: "0.92rem" }}>
                 {formatKST(r.start_at)} → {formatKST(r.end_at)} · 인원 {r.party_size}명
               </div>
+              {r.status === "no_show" && (
+                <div className="muted" style={{ marginTop: "0.25rem", fontSize: "0.85rem" }}>
+                  입장 가능 시간 내 입장하지 않아 자동 취소되었습니다.
+                </div>
+              )}
             </div>
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
               {CANCELLABLE_STATUSES.includes(r.status) && (
@@ -103,7 +106,7 @@ export default function MyReservationsPage() {
               )}
               {r.status === "confirmed" && (
                 <button className="success" type="button" onClick={() => checkIn(r.id)}>
-                  체크인
+                  입장
                 </button>
               )}
               {r.status === "checked_in" && (

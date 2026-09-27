@@ -25,8 +25,8 @@ function Shell({ children }) {
           <nav className="app-nav">
             {user && (
               <>
-                <Link to="/">공간 목록</Link>
-                <Link to="/mine">내 예약</Link>
+                {!user.is_admin && <Link to="/">공간 목록</Link>}
+                {!user.is_admin && <Link to="/mine">내 예약</Link>}
                 {user.is_admin && <Link to="/admin/reservations">예약 현황</Link>}
                 {user.is_admin && <Link to="/admin/settings">관리자 설정</Link>}
                 <span className="muted app-header-username" style={{ fontSize: "0.88rem" }}>
@@ -63,6 +63,12 @@ function AdminOnly({ children }) {
   return children;
 }
 
+function ReservationUserOnly({ children }) {
+  const { user } = useAuth();
+  if (user?.is_admin) return <Navigate to="/admin/reservations" replace />;
+  return children;
+}
+
 export default function App() {
   return (
     <Shell>
@@ -73,7 +79,9 @@ export default function App() {
           path="/"
           element={
             <Private>
-              <SpacesPage />
+              <ReservationUserOnly>
+                <SpacesPage />
+              </ReservationUserOnly>
             </Private>
           }
         />
@@ -81,7 +89,9 @@ export default function App() {
           path="/spaces/:id"
           element={
             <Private>
-              <SpaceDetailPage />
+              <ReservationUserOnly>
+                <SpaceDetailPage />
+              </ReservationUserOnly>
             </Private>
           }
         />
@@ -89,7 +99,9 @@ export default function App() {
           path="/mine"
           element={
             <Private>
-              <MyReservationsPage />
+              <ReservationUserOnly>
+                <MyReservationsPage />
+              </ReservationUserOnly>
             </Private>
           }
         />

@@ -42,6 +42,11 @@ function formatClock(iso) {
   });
 }
 
+function displaySpaceName(name) {
+  const romanNumbers = { I: "1", II: "2", III: "3", IV: "4" };
+  return name?.replace(/\b(IV|III|II|I)\b/g, (roman) => romanNumbers[roman]) || "공간";
+}
+
 export default function SpaceDetailPage() {
   const { id } = useParams();
   const { token, user } = useAuth();
@@ -188,7 +193,7 @@ export default function SpaceDetailPage() {
       setMsg(`예약 완료 #${r.id} (${r.status})`);
       load();
     } catch (err) {
-      setError(err.status === 409 ? `409 Conflict: ${err.message}` : err.message);
+      setError(err.status === 409 ? "동일 시간대에는 중복 예약이 불가능합니다." : err.message);
     } finally {
       setBusy(false);
     }
@@ -225,12 +230,10 @@ export default function SpaceDetailPage() {
         <Link to="/">← 공간 목록</Link>
       </p>
       <div className="hero">
-        <span className="eyebrow">슬롯 예약</span>
-        <h1>{space?.name || "공간"}</h1>
+        <h1>{displaySpaceName(space?.name)}</h1>
         {space && (
           <p className="muted" style={{ margin: 0 }}>
-            {space.location} · 정원 {space.capacity}명 · 운영{" "}
-            {space.open_time?.slice(0, 5)}–{space.close_time?.slice(0, 5)}
+            운영시간 {space.open_time?.slice(0, 5)}–{space.close_time?.slice(0, 5)}
           </p>
         )}
       </div>
@@ -259,23 +262,10 @@ export default function SpaceDetailPage() {
           {busy ? "예약 중…" : `선택 예약 (${selected.length * slotMinutes}분)`}
         </button>
       </div>
-      <p style={{ fontSize: "0.95rem", fontWeight: 600, margin: "-0.4rem 0 0.5rem" }}>
-        {selectedRange
-          ? `선택한 시간: ${formatClock(selectedRange.start_at)} ~ ${formatClock(selectedRange.end_at)} (${
-              selected.length * slotMinutes
-            }분)`
-          : "선택한 시간: 아래 슬롯에서 시작과 끝을 클릭하세요."}
-      </p>
-      {space && (
-        <p className="muted" style={{ fontSize: "0.85rem", margin: "0 0 1rem" }}>
-          {space.space_type === "SEAT" ? "선택한 좌석은 1명만 예약할 수 있습니다." : `이 공간 정원은 ${space.capacity}명입니다.`}
-        </p>
-      )}
-
       {isAdmin && (
         <div className="toolbar" style={{ marginTop: "-0.5rem" }}>
           <label style={{ minWidth: 220, flex: 1 }}>
-            차단 사유 (예: 학교 수업)
+            차단 사유 (예: 기관 사전 예약)
             <input
               type="text"
               value={blockReason}
@@ -315,8 +305,12 @@ export default function SpaceDetailPage() {
           예약됨/지난 시간
         </span>
       </div>
-      <p className="muted" style={{ fontSize: "0.85rem", margin: "-0.35rem 0 0.9rem" }}>
-        시작 슬롯과 끝 슬롯을 순서대로 클릭하면 그 사이 시간이 자동으로 선택됩니다.
+      <p style={{ fontSize: "0.95rem", fontWeight: 600, margin: "0.95rem 0 0.9rem" }}>
+        {selectedRange
+          ? `선택한 시간: ${formatClock(selectedRange.start_at)} ~ ${formatClock(selectedRange.end_at)} (${
+              selected.length * slotMinutes
+            }분)`
+          : "시작 시간과 종료 시간을 선택해 주세요."}
       </p>
 
       {morningSlots.length > 0 && (
