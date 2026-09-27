@@ -30,7 +30,6 @@ export default function RegisterPage() {
   return (
     <div className="auth-wrap">
       <div className="card">
-        <div className="auth-badge">서강대학교 · SlotLock</div>
         <h1 style={{ marginTop: 0 }}>회원가입</h1>
         <p className="muted" style={{ marginTop: 0 }}>
           새 계정을 만들고 스터디룸을 예약해 보세요.
@@ -62,6 +61,7 @@ export default function RegisterPage() {
               minLength={6}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder="비밀번호를 입력하세요"
               required
               autoComplete="new-password"
             />

@@ -29,10 +29,9 @@ export default function LoginPage() {
   return (
     <div className="auth-wrap">
       <div className="card">
-        <div className="auth-badge">서강대학교 · SlotLock</div>
         <h1 style={{ marginTop: 0 }}>로그인</h1>
         <p className="muted" style={{ marginTop: 0 }}>
-          스터디룸을 예약하려면 계정으로 로그인해 주세요.
+          공간을 예약하려면 로그인이 필요해요.
         </p>
         <form onSubmit={onSubmit} style={{ display: "grid", gap: "0.9rem" }}>
           <label>
@@ -52,6 +51,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               type="password"
+              placeholder="비밀번호를 입력하세요"
               required
               autoComplete="current-password"
             />

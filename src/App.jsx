@@ -43,7 +43,7 @@ function Shell({ children }) {
       <main className="container">{children}</main>
       <footer className="app-footer">
         <div className="container">
-          <strong>SlotLock</strong> · 서강대학교 공간 예약 시스템
+          서강대학교 공간 예약 시스템
         </div>
       </footer>
     </div>
