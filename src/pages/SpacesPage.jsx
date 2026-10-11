@@ -548,6 +548,8 @@ export default function SpacesPage() {
   const [spaces, setSpaces] = useState([]);
   const [selectedType, setSelectedType] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
+  const [selectedBuilding, setSelectedBuilding] = useState("");
+  const [selectedFloor, setSelectedFloor] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -580,14 +582,57 @@ export default function SpacesPage() {
     }));
   }, [selectedType, spaces]);
 
+  const buildings = useMemo(() => {
+    if (!selectedType || selectedType === "SEAT") return [];
+    const grouped = new Map();
+    spaces
+      .filter((space) => space.space_type === selectedType)
+      .forEach((space) => grouped.set(space.building_name, space));
+    return [...grouped.entries()].map(([name, space]) => ({
+      name,
+      totalCount: spaces.filter(
+        (item) => item.space_type === selectedType && item.building_name === name
+      ).length,
+      availableCount: spaces.filter(
+        (item) => item.space_type === selectedType && item.building_name === name && item.is_active
+      ).length,
+    }));
+  }, [selectedType, spaces]);
+
+  const floors = useMemo(() => {
+    if (!selectedType || !selectedBuilding || selectedType === "SEAT") return [];
+    const grouped = new Map();
+    spaces
+      .filter(
+        (space) => space.space_type === selectedType && space.building_name === selectedBuilding
+      )
+      .forEach((space) => grouped.set(space.location_detail, space));
+    return [...grouped.entries()].map(([name, space]) => ({
+      name,
+      totalCount: spaces.filter(
+        (item) =>
+          item.space_type === selectedType &&
+          item.building_name === selectedBuilding &&
+          item.location_detail === name
+      ).length,
+      availableCount: spaces.filter(
+        (item) =>
+          item.space_type === selectedType &&
+          item.building_name === selectedBuilding &&
+          item.location_detail === name &&
+          item.is_active
+      ).length,
+    }));
+  }, [selectedBuilding, selectedType, spaces]);
+
   const selectedSpaces = useMemo(
     () =>
-      spaces.filter(
-        (space) =>
-          space.space_type === selectedType &&
-          locationKey(space) === selectedLocation
-      ),
-    [selectedLocation, selectedType, spaces]
+      spaces.filter((space) => {
+        if (space.space_type !== selectedType) return false;
+        if (selectedType === "SEAT") return locationKey(space) === selectedLocation;
+        return space.building_name === selectedBuilding && space.location_detail === selectedFloor;
+      }),
+    [selectedBuilding, selectedFloor, selectedLocation, selectedType, spaces]
   );
 
   const orderedSeats = useMemo(
@@ -603,6 +648,8 @@ export default function SpacesPage() {
   function selectType(type) {
     setSelectedType(type);
     setSelectedLocation("");
+    setSelectedBuilding("");
+    setSelectedFloor("");
   }
 
   return (
@@ -631,9 +678,9 @@ export default function SpacesPage() {
             </div>
           </section>
 
-          {selectedType && (
+          {selectedType === "SEAT" && (
             <section className="space-picker-section">
-              <h2>2. {selectedType === "SEAT" ? "열람실" : "위치"} 선택</h2>
+              <h2>2. 열람실 선택</h2>
               <div className="location-grid">
                 {locations.map((location) => (
                   <button
@@ -643,7 +690,48 @@ export default function SpacesPage() {
                     onClick={() => setSelectedLocation(location.key)}
                   >
                     <strong>{location.name}</strong>
-                    <span>{selectedType === "SEAT" ? `${location.availableCount}/${location.totalCount}석` : `${location.availableCount}/${location.totalCount}`}</span>
+                    <span>{`${location.availableCount}/${location.totalCount}석`}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {selectedType && selectedType !== "SEAT" && (
+            <section className="space-picker-section">
+              <h2>2. 건물 선택</h2>
+              <div className="location-grid">
+                {buildings.map((building) => (
+                  <button
+                    key={building.name}
+                    type="button"
+                    className={`location-button ${selectedBuilding === building.name ? "is-selected" : ""}`}
+                    onClick={() => {
+                      setSelectedBuilding(building.name);
+                      setSelectedFloor("");
+                    }}
+                  >
+                    <strong>{building.name}</strong>
+                    <span>{building.availableCount}/{building.totalCount}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {selectedType && selectedType !== "SEAT" && selectedBuilding && (
+            <section className="space-picker-section">
+              <h2>3. 층 선택</h2>
+              <div className="location-grid">
+                {floors.map((floor) => (
+                  <button
+                    key={floor.name}
+                    type="button"
+                    className={`location-button ${selectedFloor === floor.name ? "is-selected" : ""}`}
+                    onClick={() => setSelectedFloor(floor.name)}
+                  >
+                    <strong>{floor.name}</strong>
+                    <span>{floor.availableCount}/{floor.totalCount}</span>
                   </button>
                 ))}
               </div>
@@ -689,9 +777,9 @@ export default function SpacesPage() {
             </section>
           )}
 
-          {selectedLocation && selectedType !== "SEAT" && (
+          {selectedType !== "SEAT" && selectedBuilding && selectedFloor && (
             <section className="space-picker-section">
-              <h2>3. 공간 선택</h2>
+              <h2>4. 공간 선택</h2>
               <div className="space-grid">
                 {selectedSpaces.map((space) => (
                   <Link
