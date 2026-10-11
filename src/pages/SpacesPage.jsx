@@ -577,7 +577,7 @@ export default function SpacesPage() {
         (item) => item.space_type === selectedType && locationKey(item) === key
       ).length,
       availableCount: spaces.filter(
-        (item) => item.space_type === selectedType && locationKey(item) === key && item.is_active
+        (item) => item.space_type === selectedType && locationKey(item) === key && item.is_currently_available
       ).length,
     }));
   }, [selectedType, spaces]);
@@ -594,7 +594,7 @@ export default function SpacesPage() {
         (item) => item.space_type === selectedType && item.building_name === name
       ).length,
       availableCount: spaces.filter(
-        (item) => item.space_type === selectedType && item.building_name === name && item.is_active
+        (item) => item.space_type === selectedType && item.building_name === name && item.is_currently_available
       ).length,
     }));
   }, [selectedType, spaces]);
@@ -620,7 +620,7 @@ export default function SpacesPage() {
           item.space_type === selectedType &&
           item.building_name === selectedBuilding &&
           item.location_detail === name &&
-          item.is_active
+          item.is_currently_available
       ).length,
     }));
   }, [selectedBuilding, selectedType, spaces]);
@@ -690,7 +690,7 @@ export default function SpacesPage() {
                     onClick={() => setSelectedLocation(location.key)}
                   >
                     <strong>{location.name}</strong>
-                    <span>{`${location.availableCount}/${location.totalCount}석`}</span>
+                    <span>{`현재 ${location.availableCount}/${location.totalCount}석`}</span>
                   </button>
                 ))}
               </div>
@@ -712,7 +712,7 @@ export default function SpacesPage() {
                     }}
                   >
                     <strong>{building.name}</strong>
-                    <span>{building.availableCount}/{building.totalCount}</span>
+                    <span>{`현재 ${building.availableCount}/${building.totalCount}`}</span>
                   </button>
                 ))}
               </div>
@@ -731,7 +731,7 @@ export default function SpacesPage() {
                     onClick={() => setSelectedFloor(floor.name)}
                   >
                     <strong>{floor.name}</strong>
-                    <span>{floor.availableCount}/{floor.totalCount}</span>
+                    <span>{`현재 ${floor.availableCount}/${floor.totalCount}`}</span>
                   </button>
                 ))}
               </div>
