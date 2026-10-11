@@ -383,12 +383,30 @@ function seatSections(spaces, location) {
 }
 
 function SeatLink({ space, className = "seat-number-button", style }) {
+  const isUnavailable = !space.is_currently_available;
+  const label = `${locationName(space)} 좌석 ${seatNumber(space)}`;
+
+  if (isUnavailable) {
+    return (
+      <button
+        type="button"
+        className={`${className} is-unavailable`}
+        style={style}
+        disabled
+        aria-label={`${label}, 현재 이용 불가`}
+        title="현재 사용 중인 좌석"
+      >
+        {seatNumber(space)}
+      </button>
+    );
+  }
+
   return (
     <Link
       to={`/spaces/${space.id}`}
       className={className}
       style={style}
-      aria-label={`${locationName(space)} 좌석 ${seatNumber(space)}`}
+      aria-label={label}
     >
       {seatNumber(space)}
     </Link>
