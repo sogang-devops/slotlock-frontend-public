@@ -62,6 +62,7 @@ export default function SpaceDetailPage() {
   const [partySize, setPartySize] = useState(1);
   const [blockReason, setBlockReason] = useState("");
   const [blocking, setBlocking] = useState(false);
+  const isSeat = space?.space_type === "SEAT";
 
   function load() {
     setError("");
@@ -96,6 +97,12 @@ export default function SpaceDetailPage() {
   }
 
   useEffect(load, [id, date, token]);
+
+  useEffect(() => {
+    if (space?.space_type === "SEAT" && date !== todayKST()) {
+      setDate(todayKST());
+    }
+  }, [space?.space_type, date]);
 
   // 선택한 슬롯은 시간순으로 연속되어 있으므로 첫·마지막 항목이 예약 범위의 경계다.
   const selectedRange = useMemo(() => {
@@ -239,11 +246,18 @@ export default function SpaceDetailPage() {
       </div>
 
       <div className="toolbar">
-        <label style={{ minWidth: 160 }}>
-          날짜 (KST)
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
-        {space?.space_type !== "SEAT" && (
+        {isSeat ? (
+          <div className="realtime-seat-notice">
+            <strong>실시간 좌석 예약</strong>
+            <span>오늘의 시작 시간과 종료 시간을 선택해 주세요.</span>
+          </div>
+        ) : (
+          <label style={{ minWidth: 160 }}>
+            날짜 (KST)
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+        )}
+        {!isSeat && (
           <label style={{ minWidth: 110 }}>
             이용 인원
             <input

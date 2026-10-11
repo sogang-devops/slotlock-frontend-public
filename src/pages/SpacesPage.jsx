@@ -383,12 +383,30 @@ function seatSections(spaces, location) {
 }
 
 function SeatLink({ space, className = "seat-number-button", style }) {
+  const isUnavailable = !space.is_currently_available;
+  const label = `${locationName(space)} 좌석 ${seatNumber(space)}`;
+
+  if (isUnavailable) {
+    return (
+      <button
+        type="button"
+        className={`${className} is-unavailable`}
+        style={style}
+        disabled
+        aria-label={`${label}, 현재 이용 불가`}
+        title="현재 사용 중인 좌석"
+      >
+        {seatNumber(space)}
+      </button>
+    );
+  }
+
   return (
     <Link
       to={`/spaces/${space.id}`}
       className={className}
       style={style}
-      aria-label={`${locationName(space)} 좌석 ${seatNumber(space)}`}
+      aria-label={label}
     >
       {seatNumber(space)}
     </Link>
@@ -712,7 +730,7 @@ export default function SpacesPage() {
                     }}
                   >
                     <strong>{building.name}</strong>
-                    <span>{`현재 ${building.availableCount}/${building.totalCount}`}</span>
+                    <span>{`${building.totalCount}개`}</span>
                   </button>
                 ))}
               </div>
@@ -731,7 +749,7 @@ export default function SpacesPage() {
                     onClick={() => setSelectedFloor(floor.name)}
                   >
                     <strong>{floor.name}</strong>
-                    <span>{`현재 ${floor.availableCount}/${floor.totalCount}`}</span>
+                    <span>{`${floor.totalCount}개`}</span>
                   </button>
                 ))}
               </div>
