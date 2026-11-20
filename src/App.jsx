@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, Link } from "react-router-dom";
+import { Navigate, Route, Routes, Link, useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -11,8 +11,11 @@ import reservationLogo from "./assets/reservation-logo.png";
 
 function Shell({ children }) {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
+  const bare = pathname === "/login" || pathname === "/register";
   return (
     <div className="app-shell">
+      {!bare && (
       <header className="app-header">
         <div className="container app-header-inner">
           <Link to="/" className="brand">
@@ -40,12 +43,15 @@ function Shell({ children }) {
           </nav>
         </div>
       </header>
-      <main className="container">{children}</main>
+      )}
+      <main className={bare ? "app-main-bare" : "container"}>{children}</main>
+      {!bare && (
       <footer className="app-footer">
         <div className="container">
           서강대학교 공간 예약 시스템
         </div>
       </footer>
+      )}
     </div>
   );
 }

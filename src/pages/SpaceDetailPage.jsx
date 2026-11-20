@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import Notice from "../components/Notice";
+import { explainError } from "../lib/messages";
 
 function todayKST() {
   const fmt = new Intl.DateTimeFormat("en-CA", {
@@ -56,8 +58,8 @@ export default function SpaceDetailPage() {
   const [slots, setSlots] = useState([]);
   const [mineStarts, setMineStarts] = useState(new Set());
   const [selected, setSelected] = useState([]);
-  const [msg, setMsg] = useState("");
-  const [error, setError] = useState("");
+  const [msg, setMsg] = useState(null);
+  const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [partySize, setPartySize] = useState(1);
   const [blockReason, setBlockReason] = useState("");
@@ -65,7 +67,7 @@ export default function SpaceDetailPage() {
   const isSeat = space?.space_type === "SEAT";
 
   function load() {
-    setError("");
+    setError(null);
     Promise.all([api.space(id, token), api.slots(id, date, token), api.mine(token).catch(() => [])])
       .then(([sp, sl, mine]) => {
         setSpace(sp);
@@ -93,7 +95,7 @@ export default function SpaceDetailPage() {
         }
         setMineStarts(mineSet);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(explainError(e, "space")));
   }
 
   useEffect(load, [id, date, token]);
@@ -123,10 +125,10 @@ export default function SpaceDetailPage() {
 
   // 시작·끝 슬롯을 클릭하면 그 사이의 연속된 슬롯을 한 번에 선택한다.
   function toggle(slot) {
-    setMsg("");
+    setMsg(null);
 
     if (selected.includes(slot.start_at)) {
-      setError("");
+      setError(null);
       const idx = selected.indexOf(slot.start_at);
       if (idx === 0) {
         setSelected(selected.slice(1));
@@ -141,7 +143,7 @@ export default function SpaceDetailPage() {
     if (!slot.available) return;
 
     if (selected.length === 0) {
-      setError("");
+      setError(null);
       setSelected([slot.start_at]);
       return;
     }
@@ -152,10 +154,14 @@ export default function SpaceDetailPage() {
     const range = slots.slice(lo, hi + 1);
 
     if (range.some((s) => !s.available)) {
-      setError("선택한 구간에 예약할 수 없는 슬롯이 포함되어 있습니다.");
+      setError({
+        kind: "error",
+        title: "이 구간은 선택할 수 없어요",
+        message: "선택한 구간 안에 이미 예약됐거나 지난 시간이 들어 있어요. 이어서 예약 가능한 시간만 골라 주세요.",
+      });
       return;
     }
-    setError("");
+    setError(null);
     setSelected(range.map((s) => s.start_at));
   }
 
@@ -184,23 +190,29 @@ export default function SpaceDetailPage() {
 
   async function book() {
     if (!selectedRange) return;
+    const range = selectedRange;
     setBusy(true);
-    setError("");
-    setMsg("");
+    setError(null);
+    setMsg(null);
     try {
-      const r = await api.book(
+      await api.book(
         {
           space_id: Number(id),
-          start_at: selectedRange.start_at,
-          end_at: selectedRange.end_at,
+          start_at: range.start_at,
+          end_at: range.end_at,
           party_size: partySize,
         },
         token
       );
-      setMsg(`예약 완료 #${r.id} (${r.status})`);
+      setMsg({
+        kind: "success",
+        title: "예약이 완료됐어요",
+        message: "이용 시간이 되면 내 예약에서 입장 처리를 해 주세요.",
+        actions: [{ label: "내 예약 보기", to: "/mine" }],
+      });
       load();
     } catch (err) {
-      setError(err.status === 409 ? "동일 시간대에는 중복 예약이 불가능합니다." : err.message);
+      setError(explainError(err, "book"));
     } finally {
       setBusy(false);
     }
@@ -209,8 +221,8 @@ export default function SpaceDetailPage() {
   async function blockSelection() {
     if (!selectedRange) return;
     setBlocking(true);
-    setError("");
-    setMsg("");
+    setError(null);
+    setMsg(null);
     try {
       await api.createBlock(
         {
@@ -221,11 +233,16 @@ export default function SpaceDetailPage() {
         },
         token
       );
-      setMsg("선택한 시간대를 차단했습니다.");
+      setMsg({
+        kind: "success",
+        title: "선택한 시간을 차단했어요",
+        message: "차단한 시간에는 아무도 이 공간을 예약할 수 없어요. 차단을 풀려면 예약 현황에서 취소해 주세요.",
+        actions: [{ label: "예약 현황 보기", to: "/admin/reservations" }],
+      });
       setBlockReason("");
       load();
     } catch (err) {
-      setError(err.status === 409 ? `409 Conflict: ${err.message}` : err.message);
+      setError(explainError(err, "block"));
     } finally {
       setBlocking(false);
     }
@@ -272,7 +289,7 @@ export default function SpaceDetailPage() {
         <button type="button" className="ghost" onClick={load}>
           새로고침
         </button>
-        <button type="button" onClick={book} disabled={!selectedRange || busy}>
+        <button type="button" className="book-button" onClick={book} disabled={!selectedRange || busy}>
           {busy ? "예약 중…" : `선택 예약 (${selected.length * slotMinutes}분)`}
         </button>
       </div>
@@ -298,24 +315,24 @@ export default function SpaceDetailPage() {
         </div>
       )}
 
-      {msg && <p className="ok">{msg}</p>}
-      {error && <p className="err">{error}</p>}
+      <Notice notice={msg} onDismiss={() => setMsg(null)} />
+      <Notice notice={error} onRetry={load} onDismiss={() => setError(null)} />
 
       <div className="slot-legend">
         <span>
-          <i style={{ background: "#fff", borderColor: "#d4c9bb" }} />
+          <i className="legend-available" />
           예약 가능
         </span>
         <span>
-          <i style={{ background: "#9b2335" }} />
+          <i className="legend-selected" />
           선택됨
         </span>
         <span>
-          <i style={{ background: "#f5edd8", borderColor: "#c4a35a" }} />
+          <i className="legend-mine" />
           내 예약
         </span>
         <span>
-          <i style={{ background: "#efe8df" }} />
+          <i className="legend-booked" />
           예약됨/지난 시간
         </span>
       </div>
