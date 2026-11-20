@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import Notice from "../components/Notice";
+import { explainError } from "../lib/messages";
 
 const STATUS_LABELS = {
   confirmed: "확정",
@@ -20,48 +22,78 @@ function formatKST(iso) {
 export default function MyReservationsPage() {
   const { token } = useAuth();
   const [rows, setRows] = useState([]);
-  const [error, setError] = useState("");
-  const [msg, setMsg] = useState("");
+  const [error, setError] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [confirming, setConfirming] = useState(null);
 
   function load() {
     api
       .mine(token)
       .then(setRows)
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(explainError(e, "mine")));
   }
 
   useEffect(load, [token]);
 
+  // 취소는 되돌릴 수 없어서 바로 실행하지 않고 한 번 더 확인한다.
+  function askCancel(r) {
+    setMsg(null);
+    setError(null);
+    setConfirming({
+      kind: "confirm",
+      title: "이 예약을 취소할까요?",
+      message: `${r.space_name || `공간 ${r.space_id}`}, ${formatKST(r.start_at)} 예약이 취소돼요. 취소한 예약은 되돌릴 수 없고, 그 시간은 다른 사람이 예약할 수 있게 열려요.`,
+      dismissLabel: "돌아가기",
+      actions: [{ label: "예약 취소하기", tone: "danger", onClick: () => cancel(r.id) }],
+    });
+  }
+
   async function cancel(id) {
-    setError("");
+    setConfirming(null);
+    setError(null);
     try {
       await api.cancel(id, token);
-      setMsg(`예약 #${id}을(를) 취소했습니다.`);
+      setMsg({
+        kind: "success",
+        title: "예약을 취소했습니다.",
+        message: "다시 예약하려면 공간 목록에서 시간을 골라 주세요.",
+        actions: [{ label: "공간 예약하러 가기", to: "/" }],
+      });
       load();
     } catch (e) {
-      setError(e.message);
+      setError(explainError(e, "cancel"));
     }
   }
 
   async function checkIn(id) {
-    setError("");
+    setMsg(null);
+    setError(null);
     try {
       await api.checkIn(id, token);
-      setMsg(`예약 #${id} 입장 처리 완료`);
+      setMsg({
+        kind: "success",
+        title: "입장 처리가 완료됐어요",
+        message: "이용을 시작해요. 예약 시간보다 일찍 끝나면 '조기 퇴실'을 눌러 주세요.",
+      });
       load();
     } catch (e) {
-      setError(e.message === "Too early to check in" ? "아직 입장이 불가능합니다." : e.message);
+      setError(explainError(e, "checkin"));
     }
   }
 
   async function checkOut(id) {
-    setError("");
+    setMsg(null);
+    setError(null);
     try {
       await api.checkOut(id, token);
-      setMsg(`예약 #${id} 조기 퇴실 처리했습니다. 남은 시간은 다른 사람이 예약할 수 있습니다.`);
+      setMsg({
+        kind: "success",
+        title: "퇴실 처리가 완료됐어요",
+        message: "남은 시간은 다른 사람이 예약할 수 있게 열렸어요.",
+      });
       load();
     } catch (e) {
-      setError(e.message);
+      setError(explainError(e, "checkout"));
     }
   }
 
@@ -74,10 +106,25 @@ export default function MyReservationsPage() {
           <Link to="/">공간 목록으로</Link>
         </p>
       </div>
-      {msg && <p className="ok">{msg}</p>}
-      {error && <p className="err">{error}</p>}
+      <Notice notice={confirming} onDismiss={() => setConfirming(null)} />
+      <Notice notice={msg} onDismiss={() => setMsg(null)} />
+      <Notice
+        notice={error}
+        onRetry={() => {
+          setError(null);
+          load();
+        }}
+        onDismiss={() => setError(null)}
+      />
       <div style={{ display: "grid", gap: "0.75rem" }}>
-        {rows.length === 0 && <p className="muted">아직 예약이 없습니다.</p>}
+        {rows.length === 0 && !error && (
+          <div className="empty-state">
+            <p className="muted">아직 예약이 없습니다.</p>
+            <Link className="notice-link" to="/">
+              공간 예약하러 가기
+            </Link>
+          </div>
+        )}
         {rows.map((r) => (
           <div
             key={r.id}
@@ -100,7 +147,7 @@ export default function MyReservationsPage() {
             </div>
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
               {CANCELLABLE_STATUSES.includes(r.status) && (
-                <button className="danger" type="button" onClick={() => cancel(r.id)}>
+                <button className="danger" type="button" onClick={() => askCancel(r)}>
                   취소
                 </button>
               )}

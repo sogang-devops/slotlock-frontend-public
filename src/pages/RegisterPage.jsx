@@ -2,39 +2,44 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import AuthIntro from "../components/AuthIntro";
+import Notice from "../components/Notice";
+import { explainError } from "../lib/messages";
 
 export default function RegisterPage() {
   const { login, token } = useAuth();
   const nav = useNavigate();
   const [form, setForm] = useState({ email: "", password: "", full_name: "" });
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   if (token) return <Navigate to="/" replace />;
 
-  async function onSubmit(e) {
-    e.preventDefault();
+  async function submit() {
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       await api.register(form);
       await login(form.email, form.password);
       nav("/");
     } catch (err) {
-      setError(err.message);
+      setError(explainError(err, "register"));
     } finally {
       setBusy(false);
     }
   }
 
+  function onSubmit(e) {
+    e.preventDefault();
+    submit();
+  }
+
   return (
-    <div className="auth-wrap">
-      <div className="card">
-        <h1 style={{ marginTop: 0 }}>회원가입</h1>
-        <p className="muted" style={{ marginTop: 0 }}>
-          새 계정을 만들고 스터디룸을 예약해 보세요.
-        </p>
-        <form onSubmit={onSubmit} style={{ display: "grid", gap: "0.9rem" }}>
+    <div className="auth-stage">
+      <AuthIntro />
+      <div className="auth-form-side">
+        <h1 className="visually-hidden">회원가입</h1>
+        <form onSubmit={onSubmit} className="auth-form">
           <label>
             이름
             <input
@@ -66,12 +71,12 @@ export default function RegisterPage() {
               autoComplete="new-password"
             />
           </label>
-          {error && <p className="err">{error}</p>}
+          <Notice notice={error} onRetry={submit} onDismiss={() => setError(null)} />
           <button type="submit" disabled={busy}>
             {busy ? "가입 중…" : "계정 만들기"}
           </button>
         </form>
-        <p className="muted" style={{ marginTop: "1.1rem", marginBottom: 0 }}>
+        <p className="muted auth-switch">
           이미 계정이 있으신가요? <Link to="/login">로그인</Link>
         </p>
       </div>

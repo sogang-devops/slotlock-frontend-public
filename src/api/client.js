@@ -1,3 +1,5 @@
+import { mockApi } from "../mock/mockApi";
+
 const API_BASE = import.meta.env.VITE_API_BASE || "";
 
 async function request(path, { method = "GET", body, token, form, csrfToken } = {}) {
@@ -12,7 +14,16 @@ async function request(path, { method = "GET", body, token, form, csrfToken } = 
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  const res = await fetch(`${API_BASE}${path}`, { method, headers, body: payload, credentials: "include" });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { method, headers, body: payload, credentials: "include" });
+  } catch {
+    // 서버에 닿지 못한 경우(오프라인, 서버 중지 등)를 응답 오류와 구분한다.
+    const err = new Error("Network error");
+    err.status = 0;
+    err.network = true;
+    throw err;
+  }
   const text = await res.text();
   let data = null;
   try {
@@ -31,7 +42,7 @@ async function request(path, { method = "GET", body, token, form, csrfToken } = 
   return data;
 }
 
-export const api = {
+const realApi = {
   register: (body) => request("/api/auth/register", { method: "POST", body }),
   login: (loginId, password) =>
     request("/api/auth/login", { method: "POST", body: { login_id: loginId, password } }),
@@ -55,3 +66,6 @@ export const api = {
     ),
   createBlock: (body, token) => request("/api/admin/blocks", { method: "POST", body, token }),
 };
+
+// 개발용: VITE_USE_MOCK=true 이면 백엔드 대신 src/mock/mockApi.js 를 쓴다 (npm run dev:mock).
+export const api = import.meta.env.VITE_USE_MOCK === "true" ? mockApi : realApi;

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import Notice from "../components/Notice";
+import { explainError } from "../lib/messages";
 
 const SLOT_MINUTE_OPTIONS = [30, 60];
 function slotLabel(minutes) {
@@ -18,22 +20,26 @@ export default function AdminSettingsPage() {
   const [form, setForm] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [error, setError] = useState("");
+  const [msg, setMsg] = useState(null);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
+  function loadSettings() {
+    setLoading(true);
+    setError(null);
     api
       .settings(token)
       .then(setForm)
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(explainError(e, "settings")))
       .finally(() => setLoading(false));
-  }, [token]);
+  }
+
+  useEffect(loadSettings, [token]);
 
   async function onSubmit(e) {
     e.preventDefault();
     setSaving(true);
-    setError("");
-    setMsg("");
+    setError(null);
+    setMsg(null);
     try {
       const saved = await api.updateSettings(
         {
@@ -47,9 +53,14 @@ export default function AdminSettingsPage() {
         token
       );
       setForm(saved);
-      setMsg("설정을 저장했습니다.");
+      setMsg({
+        kind: "success",
+        title: "설정을 저장했어요",
+        message: "바꾼 예약 규칙이 저장됐어요.",
+        actions: [{ label: "예약 현황 보기", to: "/admin/reservations" }],
+      });
     } catch (err) {
-      setError(err.message);
+      setError(explainError(err, "settings"));
     } finally {
       setSaving(false);
     }
@@ -68,8 +79,8 @@ export default function AdminSettingsPage() {
       </div>
 
       {loading && <p className="muted">불러오는 중…</p>}
-      {msg && <p className="ok">{msg}</p>}
-      {error && <p className="err">{error}</p>}
+      <Notice notice={msg} onDismiss={() => setMsg(null)} />
+      <Notice notice={error} onRetry={loadSettings} onDismiss={() => setError(null)} />
 
       {form && (
         <form onSubmit={onSubmit} className="card" style={{ display: "grid", gap: "1.1rem", maxWidth: 480 }}>

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import Notice from "../components/Notice";
+import { explainError } from "../lib/messages";
 
 const STATUS_LABELS = {
   confirmed: "확정",
@@ -45,8 +47,9 @@ export default function AdminReservationsPage() {
   const [spaceId, setSpaceId] = useState("");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [msg, setMsg] = useState("");
+  const [error, setError] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [confirming, setConfirming] = useState(null);
 
   useEffect(() => {
     api
@@ -57,25 +60,47 @@ export default function AdminReservationsPage() {
 
   function load() {
     setLoading(true);
-    setError("");
+    setError(null);
     api
       .adminReservations(date, spaceId || null, token)
       .then(setRows)
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(explainError(e, "admin-list")))
       .finally(() => setLoading(false));
   }
 
   useEffect(load, [date, spaceId, token]);
 
-  async function cancel(id) {
-    setError("");
-    setMsg("");
+  // 다른 사람의 예약을 취소할 수 있어서 바로 실행하지 않고 한 번 더 확인한다.
+  function askCancel(r) {
+    setMsg(null);
+    setError(null);
+    const what = r.is_admin_block ? "이 차단을 해제할까요?" : "이 예약을 취소할까요?";
+    setConfirming({
+      kind: "confirm",
+      title: what,
+      message: `${r.space_name || `공간 ${r.space_id}`},${formatTime(r.start_at)}–${formatTime(r.end_at)}. ${
+        r.is_admin_block
+          ? "해제하면 그 시간에 다시 예약할 수 있어요."
+          : "취소하면 되돌릴 수 없고, 예약한 사람의 이용도 취소돼요."
+      }`,
+      dismissLabel: "돌아가기",
+      actions: [{ label: r.is_admin_block ? "차단 해제하기" : "예약 취소하기", tone: "danger", onClick: () => cancel(r) }],
+    });
+  }
+
+  async function cancel(r) {
+    setConfirming(null);
+    setError(null);
     try {
-      await api.cancel(id, token);
-      setMsg(`예약 #${id}을(를) 취소했습니다.`);
+      await api.cancel(r.id, token);
+      setMsg({
+        kind: "success",
+        title: r.is_admin_block ? "차단을 해제했습니다." : "예약을 취소했습니다.",
+        message: "해당 시간은 다시 예약할 수 있어요.",
+      });
       load();
     } catch (e) {
-      setError(e.message);
+      setError(explainError(e, "cancel"));
     }
   }
 
@@ -165,8 +190,9 @@ export default function AdminReservationsPage() {
         </button>
       </div>
 
-      {msg && <p className="ok">{msg}</p>}
-      {error && <p className="err">{error}</p>}
+      <Notice notice={confirming} onDismiss={() => setConfirming(null)} />
+      <Notice notice={msg} onDismiss={() => setMsg(null)} />
+      <Notice notice={error} onRetry={load} onDismiss={() => setError(null)} />
       {!loading && rows.length > 0 && (
         <p className="muted" style={{ fontSize: "0.88rem" }}>
           이 날짜 활성 예약 {activeRows.length}건 · 총 이용 인원 {totalPeople}명
@@ -196,7 +222,7 @@ export default function AdminReservationsPage() {
               </div>
             </div>
             {CANCELLABLE_STATUSES.includes(r.status) && (
-              <button className="danger" type="button" onClick={() => cancel(r.id)}>
+              <button className="danger" type="button" onClick={() => askCancel(r)}>
                 취소
               </button>
             )}

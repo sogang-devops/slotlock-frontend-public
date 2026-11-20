@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import Notice from "../components/Notice";
+import { explainError } from "../lib/messages";
 
 const SPACE_TYPE_LABELS = {
   STUDY_ROOM: "스터디룸",
@@ -354,6 +356,37 @@ const LOYOLA_TWO_SEAT_POSITIONS = (() => {
   return p;
 })();
 
+const iconProps = {
+  width: 16,
+  height: 16,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": "true",
+};
+
+function PeopleIcon() {
+  return (
+    <svg {...iconProps} aria-hidden="true">
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" />
+      <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.4c1.8.8 3 2.6 3 5.6" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg {...iconProps} aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
 function locationKey(space) {
   return `${space.building_name}|${space.location_detail}`;
 }
@@ -568,14 +601,17 @@ export default function SpacesPage() {
   const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedBuilding, setSelectedBuilding] = useState("");
   const [selectedFloor, setSelectedFloor] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
+  function loadSpaces() {
+    setError(null);
     api
       .spaces(token)
       .then(setSpaces)
-      .catch((e) => setError(e.message));
-  }, [token]);
+      .catch((e) => setError(explainError(e, "spaces")));
+  }
+
+  useEffect(loadSpaces, [token]);
 
   const types = useMemo(
     () => [...new Set(spaces.map((space) => space.space_type))],
@@ -676,7 +712,7 @@ export default function SpacesPage() {
         <h1>공간 예약</h1>
       </div>
 
-      {error && <p className="err">{error}</p>}
+      <Notice notice={error} onRetry={loadSpaces} onDismiss={() => setError(null)} />
 
       {spaces.length > 0 && (
         <>
@@ -808,9 +844,13 @@ export default function SpacesPage() {
                   >
                     <h3 style={{ margin: "0 0 0.4rem", fontSize: "1.2rem" }}>{space.space_label}</h3>
                     <div className="meta">
-                      <span className="chip gold">👥 {space.capacity}명</span>
+                      <span className="chip gold">
+                        <PeopleIcon />
+                        {space.capacity}명
+                      </span>
                       <span className="chip">
-                        🕒 {space.open_time?.slice(0, 5)}–{space.close_time?.slice(0, 5)}
+                        <ClockIcon />
+                        {space.open_time?.slice(0, 5)}–{space.close_time?.slice(0, 5)}
                       </span>
                     </div>
                   </Link>
