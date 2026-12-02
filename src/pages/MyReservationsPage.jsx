@@ -15,6 +15,18 @@ const STATUS_LABELS = {
 
 const CANCELLABLE_STATUSES = ["confirmed"];
 
+// 취소·미입장 취소된 예약은 기본으로 접어 둔다 (베타 피드백 ④). 기록은 서버에 남는다.
+const CLOSED_STATUSES = ["cancelled", "no_show"];
+const SHOW_CLOSED_KEY = "slotlock:show-cancelled";
+
+function readShowClosed() {
+  try {
+    return localStorage.getItem(SHOW_CLOSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function formatKST(iso) {
   return new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
 }
@@ -25,6 +37,20 @@ export default function MyReservationsPage() {
   const [error, setError] = useState(null);
   const [msg, setMsg] = useState(null);
   const [confirming, setConfirming] = useState(null);
+  const [showClosed, setShowClosed] = useState(readShowClosed);
+
+  const closedCount = rows.filter((r) => CLOSED_STATUSES.includes(r.status)).length;
+  const visibleRows = showClosed ? rows : rows.filter((r) => !CLOSED_STATUSES.includes(r.status));
+
+  function toggleShowClosed() {
+    const next = !showClosed;
+    setShowClosed(next);
+    try {
+      localStorage.setItem(SHOW_CLOSED_KEY, next ? "1" : "0");
+    } catch {
+      // 저장 못 해도 이번 화면에서는 동작한다.
+    }
+  }
 
   function load() {
     api
@@ -116,7 +142,25 @@ export default function MyReservationsPage() {
         }}
         onDismiss={() => setError(null)}
       />
+      {closedCount > 0 && (
+        <div className="closed-toggle">
+          <span className="muted">
+            {showClosed ? `취소된 예약 ${closedCount}건을 함께 보고 있어요.` : `취소된 예약 ${closedCount}건은 숨겼어요.`}
+          </span>
+          <button type="button" className="ghost" onClick={toggleShowClosed}>
+            {showClosed ? "취소된 예약 숨기기" : "취소된 예약 보기"}
+          </button>
+        </div>
+      )}
       <div style={{ display: "grid", gap: "0.75rem" }}>
+        {rows.length > 0 && visibleRows.length === 0 && (
+          <div className="empty-state">
+            <p className="muted">진행 중인 예약이 없습니다.</p>
+            <Link className="notice-link" to="/">
+              공간 예약하러 가기
+            </Link>
+          </div>
+        )}
         {rows.length === 0 && !error && (
           <div className="empty-state">
             <p className="muted">아직 예약이 없습니다.</p>
@@ -125,7 +169,7 @@ export default function MyReservationsPage() {
             </Link>
           </div>
         )}
-        {rows.map((r) => (
+        {visibleRows.map((r) => (
           <div
             key={r.id}
             className="card"

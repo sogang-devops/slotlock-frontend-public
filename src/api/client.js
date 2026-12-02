@@ -2,7 +2,31 @@ import { mockApi } from "../mock/mockApi";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "";
 
-async function request(path, { method = "GET", body, token, form, csrfToken } = {}) {
+// 액세스 토큰(15분)이 만료되면 401이 온다. AuthContext가 등록한 refresh로 토큰을 새로 받아
+// 한 번만 다시 요청하고, refresh도 실패하면 onExpired로 로그인 화면에 보낸다.
+const sessionHandlers = { refresh: null, onExpired: null };
+let refreshing = null;
+
+export function setSessionHandlers(handlers) {
+  sessionHandlers.refresh = handlers?.refresh || null;
+  sessionHandlers.onExpired = handlers?.onExpired || null;
+}
+
+// 동시에 여러 요청이 401을 받아도 refresh는 한 번만 보낸다.
+function refreshOnce() {
+  if (!refreshing) {
+    refreshing = sessionHandlers
+      .refresh()
+      .catch(() => null)
+      .finally(() => {
+        refreshing = null;
+      });
+  }
+  return refreshing;
+}
+
+async function request(path, options = {}) {
+  const { method = "GET", body, token, form, csrfToken, retried = false } = options;
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
@@ -30,6 +54,11 @@ async function request(path, { method = "GET", body, token, form, csrfToken } = 
     data = text ? JSON.parse(text) : null;
   } catch {
     data = { detail: text };
+  }
+  if (res.status === 401 && token && !retried && !path.startsWith("/api/auth/") && sessionHandlers.refresh) {
+    const nextToken = await refreshOnce();
+    if (nextToken) return request(path, { ...options, token: nextToken, retried: true });
+    sessionHandlers.onExpired?.();
   }
   if (!res.ok) {
     const detail = data?.detail;

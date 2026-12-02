@@ -44,6 +44,16 @@ function formatClock(iso) {
   });
 }
 
+// 시작 칸을 고른 뒤 길이를 한 번에 정하는 버튼 (베타 피드백 ③)
+const QUICK_DURATIONS = [60, 90, 120];
+
+function durationLabel(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${m}분`;
+  return m ? `${h}시간 ${m}분` : `${h}시간`;
+}
+
 function displaySpaceName(name) {
   const romanNumbers = { I: "1", II: "2", III: "3", IV: "4" };
   return name?.replace(/\b(IV|III|II|I)\b/g, (roman) => romanNumbers[roman]) || "공간";
@@ -165,6 +175,25 @@ export default function SpaceDetailPage() {
     setSelected(range.map((s) => s.start_at));
   }
 
+  // 첫 번째로 고른 칸을 시작으로 두고, 정한 길이만큼 이어지는 칸을 한 번에 고른다.
+  function selectDuration(minutes) {
+    if (!selected.length) return;
+    setMsg(null);
+    const startIndex = slots.findIndex((s) => s.start_at === selected[0]);
+    const count = Math.round(minutes / slotMinutes);
+    const range = slots.slice(startIndex, startIndex + count);
+    if (startIndex < 0 || range.length < count || range.some((s) => !s.available)) {
+      setError({
+        kind: "error",
+        title: `${formatClock(selected[0])}부터 ${durationLabel(minutes)}은 예약할 수 없어요`,
+        message: "중간에 이미 예약된 시간이 있거나 운영시간을 넘어가요. 더 짧게 고르거나 시작 시간을 바꿔 주세요.",
+      });
+      return;
+    }
+    setError(null);
+    setSelected(range.map((s) => s.start_at));
+  }
+
   function renderSlot(slot) {
     const label = new Date(slot.start_at).toLocaleTimeString("ko-KR", {
       hour: "2-digit",
@@ -195,7 +224,7 @@ export default function SpaceDetailPage() {
     setError(null);
     setMsg(null);
     try {
-      await api.book(
+      const created = await api.book(
         {
           space_id: Number(id),
           start_at: range.start_at,
@@ -208,13 +237,44 @@ export default function SpaceDetailPage() {
         kind: "success",
         title: "예약이 완료됐어요",
         message: "이용 시간이 되면 내 예약에서 입장 처리를 해 주세요.",
-        actions: [{ label: "내 예약 보기", to: "/mine" }],
+        actions: [
+          { label: "내 예약 보기", to: "/mine" },
+          { label: "방금 예약 취소", tone: "danger", onClick: () => askCancelBooked(created) },
+        ],
       });
       load();
     } catch (err) {
       setError(explainError(err, "book"));
     } finally {
       setBusy(false);
+    }
+  }
+
+  // 예약 직후 잘못 잡은 경우 내 예약 화면까지 가지 않고 바로 취소한다 (베타 피드백 ①).
+  function askCancelBooked(reservation) {
+    setError(null);
+    setMsg({
+      kind: "confirm",
+      title: "방금 한 예약을 취소할까요?",
+      message: `${formatClock(reservation.start_at)} ~ ${formatClock(reservation.end_at)} 예약이 취소돼요. 취소한 예약은 되돌릴 수 없어요.`,
+      dismissLabel: "돌아가기",
+      actions: [{ label: "예약 취소하기", tone: "danger", onClick: () => cancelBooked(reservation.id) }],
+    });
+  }
+
+  async function cancelBooked(reservationId) {
+    setMsg(null);
+    setError(null);
+    try {
+      await api.cancel(reservationId, token);
+      setMsg({
+        kind: "success",
+        title: "예약을 취소했어요",
+        message: "다시 시간을 골라 예약할 수 있어요.",
+      });
+      load();
+    } catch (err) {
+      setError(explainError(err, "cancel"));
     }
   }
 
@@ -343,6 +403,27 @@ export default function SpaceDetailPage() {
             }분)`
           : "시작 시간과 종료 시간을 선택해 주세요."}
       </p>
+      {selected.length > 0 ? (
+        <div className="duration-picker">
+          <span className="muted">{formatClock(selected[0])}부터</span>
+          {QUICK_DURATIONS.map((minutes) => (
+            <button
+              key={minutes}
+              type="button"
+              className={selected.length * slotMinutes === minutes ? "" : "ghost"}
+              onClick={() => selectDuration(minutes)}
+            >
+              {durationLabel(minutes)}
+            </button>
+          ))}
+        </div>
+      ) : (
+        slots.length > 0 && (
+          <p className="muted slot-hint">
+            시작 칸을 누른 뒤 끝 칸을 누르면 사이 시간이 한 번에 선택돼요. 시작 칸만 누르고 길이 버튼을 써도 돼요.
+          </p>
+        )
+      )}
 
       {morningSlots.length > 0 && (
         <div className="slot-section">

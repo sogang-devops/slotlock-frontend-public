@@ -889,3 +889,26 @@ a {
   margin-bottom: var(--space-md);
   flex-wrap: wrap;
 }
+
+/* 시작 칸 선택 후 길이 버튼 (베타 피드백 ③) */
+.duration-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: -0.4rem 0 0.9rem;
+}
+.slot-hint {
+  margin: -0.4rem 0 0.9rem;
+  font-size: 0.88rem;
+}
+
+/* 취소된 예약 숨김 토글 (베타 피드백 ④) */
+.closed-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-bottom: 0.75rem;
+}
