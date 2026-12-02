@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import Notice from "../components/Notice";
+import EndReminderToggle from "../components/EndReminderToggle";
 import { explainError } from "../lib/messages";
 
 const STATUS_LABELS = {
@@ -132,6 +133,7 @@ export default function MyReservationsPage() {
           <Link to="/">공간 목록으로</Link>
         </p>
       </div>
+      <EndReminderToggle />
       <Notice notice={confirming} onDismiss={() => setConfirming(null)} />
       <Notice notice={msg} onDismiss={() => setMsg(null)} />
       <Notice

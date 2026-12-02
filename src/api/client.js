@@ -94,6 +94,12 @@ const realApi = {
       { token }
     ),
   createBlock: (body, token) => request("/api/admin/blocks", { method: "POST", body, token }),
+  pushConfig: () => request("/api/push/config"),
+  pushSubscribe: (subscription, token) =>
+    request("/api/push/subscribe", { method: "POST", body: subscription, token }),
+  pushUnsubscribe: (endpoint, token) =>
+    request("/api/push/unsubscribe", { method: "POST", body: { endpoint }, token }),
+  pushTest: (token) => request("/api/push/test", { method: "POST", token }),
 };
 
 // 개발용: VITE_USE_MOCK=true 이면 백엔드 대신 src/mock/mockApi.js 를 쓴다 (npm run dev:mock).

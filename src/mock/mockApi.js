@@ -466,3 +466,9 @@ for (const name of Object.keys(mockApi)) {
     return original(...args);
   };
 }
+
+// 퇴실 알림(Web Push)은 실제 백엔드가 필요하다. mock 모드에서는 꺼진 상태로 보인다.
+mockApi.pushConfig = () => later({ enabled: false, public_key: "", reminder_minutes: [30, 10] });
+mockApi.pushSubscribe = () => laterFail(fail(503, "mock 모드에서는 알림을 켤 수 없습니다."));
+mockApi.pushUnsubscribe = () => later({ deleted: false });
+mockApi.pushTest = () => laterFail(fail(503, "mock 모드에서는 알림을 보낼 수 없습니다."));
