@@ -1,0 +1,28 @@
+// DEV analysis job. Configure Pipeline script from SCM on the develop branch.
+pipeline {
+    agent any
+
+    options {
+        timeout(time: 10, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+
+    stages {
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+                    withSonarQubeEnv('SonarQube') {
+                        withEnv(["SONAR_SCANNER_HOME=${scannerHome}"]) {
+                            sh '''
+                                "$SONAR_SCANNER_HOME/bin/sonar-scanner" \\
+                                    -Dsonar.projectKey=slotlock-frontend-dev \\
+                                    -Dsonar.sources=src
+                            '''
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
