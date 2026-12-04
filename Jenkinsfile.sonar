@@ -8,7 +8,9 @@ pipeline {
     }
 
     parameters {
-        string(name: 'SONARQUBE_INSTALLATION', defaultValue: 'SonarQube',
+        string(name: 'SONAR_SCANNER_TOOL', defaultValue: 'sonar',
+               description: 'SonarScanner tool name on this Jenkins controller')
+        string(name: 'SONARQUBE_INSTALLATION', defaultValue: 'sonarqube',
                description: 'SonarQube server configuration name on this Jenkins controller')
     }
 
@@ -22,7 +24,7 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 script {
-                    def scannerHome = tool 'SonarScanner'
+                    def scannerHome = tool name: params.SONAR_SCANNER_TOOL.trim(), type: 'hudson.plugins.sonar.SonarRunnerInstallation'
                     withSonarQubeEnv(params.SONARQUBE_INSTALLATION.trim()) {
                         withEnv(["SONAR_SCANNER_HOME=${scannerHome}"]) {
                             sh '''
