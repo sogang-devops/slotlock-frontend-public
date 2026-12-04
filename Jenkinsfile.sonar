@@ -7,12 +7,23 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    parameters {
+        string(name: 'SONARQUBE_INSTALLATION', defaultValue: 'SonarQube',
+               description: 'SonarQube server configuration name on this Jenkins controller')
+    }
+
     stages {
+        stage('Build') {
+            steps {
+                sh 'docker build --target build .'
+            }
+        }
+
         stage('SonarQube Analysis') {
             steps {
                 script {
                     def scannerHome = tool 'SonarScanner'
-                    withSonarQubeEnv('SonarQube') {
+                    withSonarQubeEnv(params.SONARQUBE_INSTALLATION.trim()) {
                         withEnv(["SONAR_SCANNER_HOME=${scannerHome}"]) {
                             sh '''
                                 "$SONAR_SCANNER_HOME/bin/sonar-scanner" \\
